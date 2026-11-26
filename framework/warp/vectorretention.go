@@ -26,11 +26,12 @@ import (
 // keeps the deleted request's metadata - who sent it, its team, its cost - for
 // as long as the deployment runs.
 
-// SetVectorRetention tells the service how long the deployment keeps vectors,
-// as a function so a retention changed at runtime is read at each sweep. The
-// server passes the effective vector retention, which never exceeds the logs'.
-// Zero or no function means no sweep.
-func (s *Service) SetVectorRetention(days func() int) {
+// SetVectorRetention tells the service how long each vector store keeps vectors,
+// by the store's name ("" when Warp has no choice of stores), as a function so a
+// retention changed at runtime is read at each sweep. The server passes the
+// effective vector retention, which never exceeds the logs'. Zero or no function
+// means no sweep.
+func (s *Service) SetVectorRetention(days func(store string) int) {
 	s.mu.Lock()
 	s.vectorRetention = days
 	s.mu.Unlock()
@@ -45,44 +46,65 @@ const vectorDeleteRetryBatch = 500
 // gone is not an error; one it cannot remove - the vector store is down, or
 // the request was cancelled - is recorded for upkeep to retry.
 func (s *Service) ForgetLogs(ctx context.Context, ids []string) {
-	s.mu.RLock()
-	vectors := s.vectorStore
-	s.mu.RUnlock()
-	if vectors == nil || len(ids) == 0 {
+	if s.store == nil || len(ids) == 0 {
 		return
 	}
 	// The stored namespace, whether or not Warp is switched on: a log deleted
 	// while it is off still has a vector, and Config refuses a disabled Warp.
 	// Without an embedding model nothing was ever indexed. A configuration
 	// that cannot be read leaves every delete to the retry, which reads the
-	// namespace then.
-	namespace := ""
-	view, err := s.ConfigView(ctx)
-	switch {
-	case errors.Is(err, ErrUnavailable):
-		return
-	case err == nil && view.EmbeddingModel == "":
-		return
-	case err == nil:
-		namespace = view.LogVectorStoreNamespace
-	}
-	var failed []logstore.WarpVectorDelete
-	for _, id := range ids {
-		if err == nil {
-			err = vectors.Delete(ctx, namespace, id)
-			if err == nil || errors.Is(err, vectorstore.ErrNotFound) {
-				err = nil
-				continue
-			}
+	// namespace then. Every store holding Warp's vectors is reached, the ones
+	// the index moved away from included.
+	row, err := s.store.GetWarpConfig(ctx)
+	if err != nil {
+		// Which stores hold the vectors is not known: every delete waits for the retry.
+		failed := make([]logstore.WarpVectorDelete, 0, len(ids))
+		for _, id := range ids {
+			failed = append(failed, logstore.WarpVectorDelete{LogID: id})
 		}
+		s.recordVectorDeletes(ctx, failed, fmt.Errorf("read Warp configuration: %w", err))
+		return
+	}
+	if row == nil || row.EmbeddingModel == "" {
+		return
+	}
+	targets := s.vectorTargets(row)
+	// A store holding Warp's vectors that cannot be reached now keeps the delete queued.
+	pending := s.hasUnreachableVectorStore(row)
+	if len(targets) == 0 && !pending {
+		return
+	}
+	namespace := s.configViewFromRow(row).LogVectorStoreNamespace
+	var failed []logstore.WarpVectorDelete
+	var cause error
+	for _, id := range ids {
 		// Once one fails the rest are recorded without trying: the store that
 		// refused one, or the context that ended, refuses them all.
-		failed = append(failed, logstore.WarpVectorDelete{LogID: id, Namespace: namespace})
+		if cause == nil {
+			cause = deleteFromEach(ctx, targets, namespace, id)
+		}
+		if cause != nil || pending {
+			failed = append(failed, logstore.WarpVectorDelete{LogID: id, Namespace: namespace})
+		}
 	}
 	if len(failed) == 0 {
 		return
 	}
-	s.recordVectorDeletes(ctx, failed, err)
+	if cause == nil {
+		cause = errors.New("a vector store holding Warp's vectors is not connected")
+	}
+	s.recordVectorDeletes(ctx, failed, cause)
+}
+
+// deleteFromEach deletes one vector from every store holding Warp's vectors; one
+// already gone is not an error.
+func deleteFromEach(ctx context.Context, targets []vectorTarget, namespace, id string) error {
+	for _, target := range targets {
+		if err := target.store.Delete(ctx, namespace, id); err != nil && !errors.Is(err, vectorstore.ErrNotFound) {
+			return err
+		}
+	}
+	return nil
 }
 
 // recordVectorDeletes keeps the deletes ForgetLogs could not do, on a context
@@ -107,11 +129,19 @@ func (s *Service) recordVectorDeletes(ctx context.Context, failed []logstore.War
 // failure: the store that refused one is most likely refusing all of them,
 // and the rest wait for the next pass.
 func (s *Service) retryVectorDeletes(ctx context.Context) (int, error) {
-	s.mu.RLock()
-	vectors := s.vectorStore
-	s.mu.RUnlock()
 	store := s.topicStore()
-	if vectors == nil || store == nil {
+	if s.store == nil || store == nil {
+		return 0, nil
+	}
+	row, err := s.store.GetWarpConfig(ctx)
+	if err != nil {
+		return 0, err
+	}
+	targets := s.vectorTargets(row)
+	// While a store holding Warp's vectors cannot be reached, a retried delete reaches the others
+	// and stays queued for it.
+	pending := s.hasUnreachableVectorStore(row)
+	if len(targets) == 0 {
 		return 0, nil
 	}
 	rows, err := store.ListWarpVectorDeletes(ctx, vectorDeleteRetryBatch)
@@ -140,11 +170,13 @@ func (s *Service) retryVectorDeletes(ctx context.Context) (int, error) {
 			}
 			namespace = configured
 		}
-		if err := vectors.Delete(ctx, namespace, row.LogID); err != nil && !errors.Is(err, vectorstore.ErrNotFound) {
+		if err := deleteFromEach(ctx, targets, namespace, row.LogID); err != nil {
 			failure = err
 			break
 		}
-		done = append(done, row.LogID)
+		if !pending {
+			done = append(done, row.LogID)
+		}
 	}
 	if len(done) > 0 {
 		if err := store.DeleteWarpVectorDeletes(ctx, done); err != nil {
@@ -170,31 +202,46 @@ func retentionCutoff(now time.Time, days int) time.Time {
 // retention, and reports how many went.
 func (s *Service) sweepExpiredVectors(ctx context.Context, now time.Time) (int, error) {
 	s.mu.RLock()
-	vectors, retention := s.vectorStore, s.vectorRetention
+	retention := s.vectorRetention
 	s.mu.RUnlock()
-	if vectors == nil || retention == nil {
-		return 0, nil
-	}
-	days := retention()
-	if days <= 0 {
+	if retention == nil || s.store == nil {
 		return 0, nil
 	}
 	// The stored namespace, whether or not Warp is switched on, as ForgetLogs
 	// reads it: logs keep expiring while Warp is off. Without an embedding
-	// model nothing was ever indexed, so there is nothing to sweep.
-	view, err := s.ConfigView(ctx)
-	if errors.Is(err, ErrUnavailable) {
-		return 0, nil
-	}
-	if err != nil || view.EmbeddingModel == "" {
+	// model nothing was ever indexed, so there is nothing to sweep. Each store
+	// holding Warp's vectors is swept under its own retention.
+	row, err := s.store.GetWarpConfig(ctx)
+	if err != nil || row == nil || row.EmbeddingModel == "" {
 		return 0, err
 	}
-	cutoff := retentionCutoff(now, days)
-	deleted, err := vectors.DeleteAll(ctx, view.LogVectorStoreNamespace, []vectorstore.Query{
-		{Field: "warp_log", Operator: vectorstore.QueryOperatorEqual, Value: true},
-		{Field: "timestamp", Operator: vectorstore.QueryOperatorLessThan, Value: cutoff.Unix()},
-	})
-	return len(deleted), err
+	view := s.configViewFromRow(row)
+	namespace := view.LogVectorStoreNamespace
+	current := s.currentVectorStore()
+	swept := 0
+	var failures []error
+	for _, target := range s.vectorTargets(row) {
+		days := retention(target.name)
+		if days <= 0 {
+			continue
+		}
+		if target.store != current {
+			if err := reopenWarpNamespace(ctx, target.store, namespace, view.EmbeddingDimension); err != nil {
+				failures = append(failures, fmt.Errorf("open Warp's log index in vector store %q: %w", target.name, err))
+				continue
+			}
+		}
+		cutoff := retentionCutoff(now, days)
+		deleted, err := target.store.DeleteAll(ctx, namespace, []vectorstore.Query{
+			{Field: "warp_log", Operator: vectorstore.QueryOperatorEqual, Value: true},
+			{Field: "timestamp", Operator: vectorstore.QueryOperatorLessThan, Value: cutoff.Unix()},
+		})
+		swept += len(deleted)
+		if err != nil {
+			failures = append(failures, err)
+		}
+	}
+	return swept, errors.Join(failures...)
 }
 
 // VectorStorageLimitIndexes is Warp's log index, for the vector storage limit, which bounds
@@ -202,30 +249,45 @@ func (s *Service) sweepExpiredVectors(ctx context.Context, now time.Time) (int, 
 // their oldest vectors first. None without a vector store or an embedding
 // model (nothing was indexed), or while the configuration cannot be read.
 func (s *Service) VectorStorageLimitIndexes(ctx context.Context) []vectorstore.StorageLimitIndex {
-	s.mu.RLock()
-	vectors := s.vectorStore
-	s.mu.RUnlock()
-	if vectors == nil {
+	if s.store == nil {
 		return nil
 	}
-	view, err := s.ConfigView(ctx)
-	if err != nil || view.EmbeddingModel == "" {
+	row, err := s.store.GetWarpConfig(ctx)
+	if err != nil || row == nil || row.EmbeddingModel == "" {
 		return nil
 	}
+	targets := s.vectorTargets(row)
+	if len(targets) == 0 {
+		return nil
+	}
+	view := s.configViewFromRow(row)
 	// Opened before it is counted, with the width the configuration gives: an
 	// embedded Chromem store cannot enumerate a namespace this process has not
 	// opened, and would otherwise drop out of the limit after a restart until
 	// the next log was indexed. The indexer opens it once per configuration. If
 	// opening fails, the index is still offered, and the limit reports it as
 	// skipped with the reason.
-	if s.indexer != nil {
+	if s.indexer != nil && s.hasVectorStore() {
 		if err := s.indexer.ensureNamespaceOnce(ctx, view.LogVectorStoreNamespace, view.EmbeddingDimension); err != nil {
 			s.warnf("failed to open Warp's log index for the vector storage limit: %v", err)
 		}
 	}
-	return []vectorstore.StorageLimitIndex{{
-		Name: "Warp's log index", Store: vectors, Namespace: view.LogVectorStoreNamespace,
-		Dimension: view.EmbeddingDimension, TimestampField: "timestamp",
-		Filter: []vectorstore.Query{{Field: "warp_log", Operator: vectorstore.QueryOperatorEqual, Value: true}},
-	}}
+	// One index per store holding Warp's vectors, each the store itself (not the
+	// Switchable over it), so each store's limit counts what it holds.
+	indexes := make([]vectorstore.StorageLimitIndex, 0, len(targets))
+	current := s.currentVectorStore()
+	for _, target := range targets {
+		// The stores the index moved away from are opened here, since nothing indexed opens them.
+		if target.store != current {
+			if err := reopenWarpNamespace(ctx, target.store, view.LogVectorStoreNamespace, view.EmbeddingDimension); err != nil {
+				s.warnf("failed to open Warp's log index in vector store %q for its storage limit: %v", target.name, err)
+			}
+		}
+		indexes = append(indexes, vectorstore.StorageLimitIndex{
+			Name: "Warp's log index", Store: target.store, Namespace: view.LogVectorStoreNamespace,
+			Dimension: view.EmbeddingDimension, TimestampField: "timestamp",
+			Filter: []vectorstore.Query{{Field: "warp_log", Operator: vectorstore.QueryOperatorEqual, Value: true}},
+		})
+	}
+	return indexes
 }

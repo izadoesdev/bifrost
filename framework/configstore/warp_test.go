@@ -2,6 +2,7 @@ package configstore
 
 import (
 	"context"
+	"errors"
 	"testing"
 	"time"
 
@@ -258,4 +259,66 @@ func TestWarpConfigMigrationAddsVirtualKeyIDColumn(t *testing.T) {
 	config, err = store.GetWarpConfig(ctx)
 	require.NoError(t, err)
 	require.Equal(t, "vk-warp", config.VirtualKeyID)
+}
+
+// An existing Warp row gains the store its index is kept in, "" (the primary
+// store, where it already is), and no earlier stores.
+func TestWarpConfigMigrationAddsVectorStoreColumns(t *testing.T) {
+	db, err := gorm.Open(sqlite.Open(":memory:"), &gorm.Config{Logger: gormlogger.Default.LogMode(gormlogger.Silent)})
+	require.NoError(t, err)
+	ctx := context.Background()
+	require.NoError(t, db.AutoMigrate(&tables.TableWarpConfig{}))
+	for _, column := range []string{"vector_store", "previous_vector_stores"} {
+		require.NoError(t, db.Migrator().DropColumn(&tables.TableWarpConfig{}, column))
+	}
+	now := time.Now().UTC()
+	require.NoError(t, db.Exec(
+		"INSERT INTO warp_config (id, enabled, provider, model, created_at, updated_at) VALUES (?, ?, ?, ?, ?, ?)",
+		tables.WarpConfigRowID, true, "openai", "gpt-4o", now, now).Error)
+
+	require.NoError(t, migrationAddWarpVectorStoreColumn(ctx, db, testMigrationLogger))
+	store := &RDBConfigStore{}
+	store.db.Store(db)
+	config, err := store.GetWarpConfig(ctx)
+	require.NoError(t, err)
+	require.Empty(t, config.VectorStore)
+	require.Nil(t, config.PreviousVectorStores)
+}
+
+// A merging write hands merge the row as stored (nil before the first), and
+// writes what merge leaves on the new row.
+func TestWarpConfigUpsertMergingSeesTheStoredRow(t *testing.T) {
+	store := setupRDBTestStore(t)
+	ctx := context.Background()
+	require.NoError(t, store.DB().AutoMigrate(&tables.TableWarpConfig{}))
+	var seen []*tables.TableWarpConfig
+	merge := func(next *tables.TableWarpConfig) func(*tables.TableWarpConfig) error {
+		return func(stored *tables.TableWarpConfig) error {
+			seen = append(seen, stored)
+			if stored != nil {
+				history := `["` + stored.VectorStore + `"]`
+				next.PreviousVectorStores = &history
+			}
+			return nil
+		}
+	}
+	first := &tables.TableWarpConfig{Provider: "openai", Model: "gpt-4o", VectorStore: "shared"}
+	require.NoError(t, store.UpsertWarpConfigMerging(ctx, first, merge(first)))
+	second := &tables.TableWarpConfig{Provider: "openai", Model: "gpt-4o", VectorStore: "warp-qdrant"}
+	require.NoError(t, store.UpsertWarpConfigMerging(ctx, second, merge(second)))
+
+	require.Len(t, seen, 2)
+	require.Nil(t, seen[0], "nothing stored before the first write")
+	require.Equal(t, "shared", seen[1].VectorStore)
+	got, err := store.GetWarpConfig(ctx)
+	require.NoError(t, err)
+	require.Equal(t, "warp-qdrant", got.VectorStore)
+	require.NotNil(t, got.PreviousVectorStores)
+	require.Equal(t, `["shared"]`, *got.PreviousVectorStores)
+
+	refused := errors.New("refused")
+	require.ErrorIs(t, store.UpsertWarpConfigMerging(ctx, &tables.TableWarpConfig{VectorStore: "other"}, func(*tables.TableWarpConfig) error { return refused }), refused)
+	got, err = store.GetWarpConfig(ctx)
+	require.NoError(t, err)
+	require.Equal(t, "warp-qdrant", got.VectorStore, "a merge that fails writes nothing")
 }

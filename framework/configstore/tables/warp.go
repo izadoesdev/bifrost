@@ -27,6 +27,13 @@ type TableWarpConfig struct {
 	APIKeyID string `gorm:"type:varchar(255)" json:"api_key_id,omitempty"`
 	// VirtualKeyID names a governance virtual key row; a reference, like APIKeyID.
 	VirtualKeyID string `gorm:"type:varchar(255);default:''" json:"virtual_key_id,omitempty"`
+	// VectorStore names the vector store, from config.json's, Warp's log index is kept in; "" is
+	// the primary vector_store.
+	VectorStore string `gorm:"type:varchar(64);default:''" json:"vector_store,omitempty"`
+	// PreviousVectorStores is a JSON array of the stores the index was kept in before VectorStore
+	// ("" for the primary), nil when it never moved: their vectors still follow log deletes and
+	// retention, since moving the index leaves them where they are.
+	PreviousVectorStores *string `gorm:"type:text" json:"-"`
 
 	// AdditionalModels is a JSON array of schemas.WarpModel, nil when there are none.
 	AdditionalModels *string `gorm:"type:text" json:"additional_models,omitempty"`

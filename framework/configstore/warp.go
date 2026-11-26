@@ -53,3 +53,28 @@ func (s *RDBConfigStore) UpsertWarpConfig(ctx context.Context, config *tables.Ta
 		UpdateAll: true,
 	}).Create(config).Error
 }
+
+// UpsertWarpConfigMerging writes the singleton row like UpsertWarpConfig, after calling merge
+// with the row as stored now (nil when there is none), read under a lock held until the write
+// commits. A value the write derives from the stored row, such as the stores Warp's index moved
+// away from, is then computed from the row it replaces rather than from an earlier read, so two
+// overlapping saves cannot drop what the other one recorded.
+func (s *RDBConfigStore) UpsertWarpConfigMerging(ctx context.Context, config *tables.TableWarpConfig, merge func(stored *tables.TableWarpConfig) error) error {
+	config.ID = tables.WarpConfigRowID
+	return s.DB().WithContext(ctx).Transaction(func(tx *gorm.DB) error {
+		var stored tables.TableWarpConfig
+		err := tx.Clauses(clause.Locking{Strength: "UPDATE"}).First(&stored, tables.WarpConfigRowID).Error
+		switch {
+		case errors.Is(err, gorm.ErrRecordNotFound):
+			err = merge(nil)
+		case err != nil:
+			return err
+		default:
+			err = merge(&stored)
+		}
+		if err != nil {
+			return err
+		}
+		return tx.Clauses(clause.OnConflict{Columns: []clause.Column{{Name: "id"}}, UpdateAll: true}).Create(config).Error
+	})
+}
