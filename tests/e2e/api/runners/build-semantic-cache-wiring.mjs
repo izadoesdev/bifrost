@@ -205,6 +205,8 @@ const WEATHER = fn("get_weather", "Get the current weather for a city.", { city:
 const TIME = fn("get_time", "Get the current local time for a city.", { city: { type: "string" } });
 const FORECAST = fn("get_forecast", "Get the current weather for a city.", { city: { type: "string" } });
 const FORCE_WEATHER = { type: "function", function: { name: "get_weather" } };
+// A chat tool in the shape the Responses API declares it.
+const responsesTool = (tool) => ({ type: "function", ...tool.function });
 
 // --------------------------------------------------------------------------- //
 // Item builders
@@ -998,10 +1000,61 @@ function folderS() {
     write("S21 text completion write", "text", text(p3.canonical), [H.key("s21c")], { save: "s21c", ...embedded }),
     hit("S21 text completion hits", "text", text(p3.canonical), [H.key("s21c")], { same: "s21c" }),
     hit("S21 text completion paraphrase is a semantic hit", "text", text(p3.paraphrase), [H.key("s21c")], semanticHit("s21c")),
-    write("S22 write with two tools", "chat", tools(p4.canonical, [WEATHER, TIME]), [H.key("s22")], { save: "s22", ...embedded }),
+    write("S22 write with two tools", "chat", tools(p4.canonical, [WEATHER, TIME]), [H.key("s22")], { save: "s22", embedding: false }),
     hit("S22 hits", "chat", tools(p4.canonical, [WEATHER, TIME]), [H.key("s22")], { same: "s22" }),
-    hit("S22 paraphrase with tools reordered is a semantic hit", "chat", tools(p4.paraphrase, [TIME, WEATHER]), [H.key("s22")], semanticHit("s22")),
-    miss("S22 paraphrase with a renamed tool misses", "chat", tools(p4.paraphrase, [FORECAST, TIME]), [H.key("s22")], { distinct: ["s22"] }),
+    hit("S22 tools reordered hit", "chat", tools(p4.canonical, [TIME, WEATHER]), [H.key("s22")], { same: "s22" }),
+    miss("S22 paraphrase with the same tools misses", "chat", tools(p4.paraphrase, [WEATHER, TIME]), [H.key("s22")], { distinct: ["s22"], embedding: false }),
+    miss("S22 paraphrase with a renamed tool misses", "chat", tools(p4.paraphrase, [FORECAST, TIME]), [H.key("s22")], { distinct: ["s22"], embedding: false }),
+    // S31: a request that offers tools, or carries a tool call and its result, is matched exactly
+    // only. It runs no embedding, a paraphrase of it misses, and a semantic-only lookup for it is
+    // not cached at all.
+    ...["chat", "responses"].flatMap((r) =>
+      [false, true].flatMap((stream) => {
+        const k = `s31${r}${stream ? "s" : ""}`;
+        const label = `S31 ${r}${stream ? " stream" : ""}`;
+        const offered = (prompt) =>
+          r === "chat"
+            ? chat(prompt, { tools: [WEATHER, TIME], tool_choice: "none", ...(stream ? { max_tokens: 12, stream: true } : {}) })
+            : responses(prompt, { tools: [WEATHER, TIME].map(responsesTool), tool_choice: "none", ...(stream ? { stream: true } : {}) });
+        const logged = r === "chat" && !stream;
+        return [
+          write(`${label} tool turn write runs no embedding`, r, offered(p1.canonical), [H.key(k)], {
+            save: k,
+            embedding: false,
+            ...(logged ? { saveReq: "s31", headersMatch: "all" } : {}),
+            ...(stream ? { stream: { finalOnly: true, save: k } } : {}),
+          }),
+          hit(`${label} the same tool turn is a direct hit`, r, offered(p1.canonical), [H.key(k)], {
+            same: k,
+            ...(logged ? { headersMatch: "all" } : {}),
+            ...(stream ? { stream: { finalOnly: true, compare: k } } : {}),
+          }),
+          miss(`${label} a paraphrased tool turn misses`, r, offered(p1.paraphrase), [H.key(k)], { distinct: [k], embedding: false }),
+          infer(`${label} semantic-only tool turn is not cached`, r, offered(p2.canonical), [H.key(`${k}so`), H.type("semantic")], { outcome: "none" }),
+          miss(`${label} the semantic-only tool turn wrote nothing`, r, offered(p2.canonical), [H.key(`${k}so`)], { embedding: false }, { wait: 2 }),
+        ];
+      }),
+    ),
+    ...["chat", "responses"].flatMap((r) => {
+      const k = `s31${r}result`;
+      const result = (weather) =>
+        r === "chat"
+          ? chatMessages([
+              { role: "user", content: p4.canonical },
+              { role: "assistant", content: null, tool_calls: [{ id: "call_s31", type: "function", function: { name: "get_weather", arguments: '{"city":"Paris"}' } }] },
+              { role: "tool", tool_call_id: "call_s31", content: weather },
+            ])
+          : responses([
+              { role: "user", content: p4.canonical },
+              { type: "function_call", call_id: "call_s31", name: "get_weather", arguments: '{"city":"Paris"}' },
+              { type: "function_call_output", call_id: "call_s31", output: weather },
+            ]);
+      return [
+        write(`S31 ${r} tool result turn write runs no embedding`, r, result("Sunny, 21 degrees."), [H.key(k)], { save: k, embedding: false }),
+        hit(`S31 ${r} the same tool result turn is a direct hit`, r, result("Sunny, 21 degrees."), [H.key(k)], { same: k }),
+        miss(`S31 ${r} another tool result misses`, r, result("Sunny, 22 degrees."), [H.key(k)], { distinct: [k], embedding: false }),
+      ];
+    }),
     write("S23 write at temperature 0", "chat", chat(p5.canonical), [H.key("s23")], { save: "s23", ...embedded }),
     hit("S23 hits", "chat", chat(p5.canonical), [H.key("s23")], { same: "s23" }),
     miss("S23 paraphrase at temperature 0.5 misses", "chat", chat(p5.paraphrase, { temperature: 0.5 }), [H.key("s23")], { distinct: ["s23"] }),
@@ -1074,6 +1127,7 @@ function folderS() {
     logRow("S27 the semantic hit's log row has no warning", "s27c", { outcome: "semantic", same: "s27b", pluginLogs: { plugin: "semantic_cache", level: "warn", absent: true } }),
     logRow("S28 the semantic miss's log row", "s1a", { outcome: "miss", same: "s1", ...embedded }),
     logRow("S28 the semantic hit's log row", "s2", semanticHit("s1")),
+    logRow("S31 the tool turn's log row", "s31", { outcome: "miss", same: "s31chat", embedding: false }),
     write("K7 Anthropic messages write in semantic mode", "anthropic", anthropic(p5.canonical), [H.key("k7"), H.anthropicVersion()], {
       source: "headers",
       noBodyCacheDebug: true,

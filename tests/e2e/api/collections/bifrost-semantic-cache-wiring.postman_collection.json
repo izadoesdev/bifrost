@@ -22399,9 +22399,7 @@
                   "  \"status\": 200,",
                   "  \"outcome\": \"miss\",",
                   "  \"save\": \"s22\",",
-                  "  \"embedding\": true,",
-                  "  \"providerUsed\": \"scw-embed-{{run_id}}\",",
-                  "  \"modelUsed\": \"text-embedding-3-small\"",
+                  "  \"embedding\": false",
                   "});"
                 ]
               }
@@ -22492,7 +22490,7 @@
         },
         {
           "id": "scw-435",
-          "name": "S22 paraphrase with tools reordered is a semantic hit",
+          "name": "S22 tools reordered hit",
           "event": [
             {
               "listen": "test",
@@ -22501,14 +22499,11 @@
                 "exec": [
                   "eval(pm.collectionVariables.get('scw_lib'));",
                   "scw.run({",
-                  "  \"name\": \"S22 paraphrase with tools reordered is a semantic hit\",",
+                  "  \"name\": \"S22 tools reordered hit\",",
                   "  \"status\": 200,",
-                  "  \"outcome\": \"semantic\",",
+                  "  \"outcome\": \"direct\",",
                   "  \"poll\": true,",
-                  "  \"same\": \"s22\",",
-                  "  \"threshold\": 0.85,",
-                  "  \"providerUsed\": \"scw-embed-{{run_id}}\",",
-                  "  \"modelUsed\": \"text-embedding-3-small\"",
+                  "  \"same\": \"s22\"",
                   "});"
                 ]
               }
@@ -22543,12 +22538,68 @@
             },
             "body": {
               "mode": "raw",
-              "raw": "{\"model\":\"openai/gpt-4o-mini\",\"messages\":[{\"role\":\"user\",\"content\":\"Tell me one famous Italian opera composer from the nineteenth century.\"}],\"max_tokens\":8,\"temperature\":0,\"tools\":[{\"type\":\"function\",\"function\":{\"name\":\"get_time\",\"description\":\"Get the current local time for a city.\",\"parameters\":{\"type\":\"object\",\"properties\":{\"city\":{\"type\":\"string\"}},\"required\":[\"city\"]}}},{\"type\":\"function\",\"function\":{\"name\":\"get_weather\",\"description\":\"Get the current weather for a city.\",\"parameters\":{\"type\":\"object\",\"properties\":{\"city\":{\"type\":\"string\"}},\"required\":[\"city\"]}}}],\"tool_choice\":\"none\"}"
+              "raw": "{\"model\":\"openai/gpt-4o-mini\",\"messages\":[{\"role\":\"user\",\"content\":\"Name a famous Italian opera composer from the nineteenth century.\"}],\"max_tokens\":8,\"temperature\":0,\"tools\":[{\"type\":\"function\",\"function\":{\"name\":\"get_time\",\"description\":\"Get the current local time for a city.\",\"parameters\":{\"type\":\"object\",\"properties\":{\"city\":{\"type\":\"string\"}},\"required\":[\"city\"]}}},{\"type\":\"function\",\"function\":{\"name\":\"get_weather\",\"description\":\"Get the current weather for a city.\",\"parameters\":{\"type\":\"object\",\"properties\":{\"city\":{\"type\":\"string\"}},\"required\":[\"city\"]}}}],\"tool_choice\":\"none\"}"
             }
           }
         },
         {
           "id": "scw-436",
+          "name": "S22 paraphrase with the same tools misses",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "eval(pm.collectionVariables.get('scw_lib'));",
+                  "scw.run({",
+                  "  \"name\": \"S22 paraphrase with the same tools misses\",",
+                  "  \"status\": 200,",
+                  "  \"outcome\": \"miss\",",
+                  "  \"distinct\": [",
+                  "    \"s22\"",
+                  "  ],",
+                  "  \"embedding\": false",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "x-bf-cache-key",
+                "value": "s22-{{run_id}}"
+              },
+              {
+                "key": "x-bf-cache-no-store",
+                "value": "true"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/v1/chat/completions",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "v1",
+                "chat",
+                "completions"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\"model\":\"openai/gpt-4o-mini\",\"messages\":[{\"role\":\"user\",\"content\":\"Tell me one famous Italian opera composer from the nineteenth century.\"}],\"max_tokens\":8,\"temperature\":0,\"tools\":[{\"type\":\"function\",\"function\":{\"name\":\"get_weather\",\"description\":\"Get the current weather for a city.\",\"parameters\":{\"type\":\"object\",\"properties\":{\"city\":{\"type\":\"string\"}},\"required\":[\"city\"]}}},{\"type\":\"function\",\"function\":{\"name\":\"get_time\",\"description\":\"Get the current local time for a city.\",\"parameters\":{\"type\":\"object\",\"properties\":{\"city\":{\"type\":\"string\"}},\"required\":[\"city\"]}}}],\"tool_choice\":\"none\"}"
+            }
+          }
+        },
+        {
+          "id": "scw-437",
           "name": "S22 paraphrase with a renamed tool misses",
           "event": [
             {
@@ -22563,7 +22614,8 @@
                   "  \"outcome\": \"miss\",",
                   "  \"distinct\": [",
                   "    \"s22\"",
-                  "  ]",
+                  "  ],",
+                  "  \"embedding\": false",
                   "});"
                 ]
               }
@@ -22603,7 +22655,1433 @@
           }
         },
         {
-          "id": "scw-437",
+          "id": "scw-438",
+          "name": "S31 chat tool turn write runs no embedding",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "eval(pm.collectionVariables.get('scw_lib'));",
+                  "scw.run({",
+                  "  \"name\": \"S31 chat tool turn write runs no embedding\",",
+                  "  \"status\": 200,",
+                  "  \"outcome\": \"miss\",",
+                  "  \"save\": \"s31chat\",",
+                  "  \"embedding\": false,",
+                  "  \"saveReq\": \"s31\",",
+                  "  \"headersMatch\": \"all\"",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "x-bf-cache-key",
+                "value": "s31chat-{{run_id}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/v1/chat/completions",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "v1",
+                "chat",
+                "completions"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\"model\":\"openai/gpt-4o-mini\",\"messages\":[{\"role\":\"user\",\"content\":\"What is the capital city of France in modern times?\"}],\"max_tokens\":8,\"temperature\":0,\"tools\":[{\"type\":\"function\",\"function\":{\"name\":\"get_weather\",\"description\":\"Get the current weather for a city.\",\"parameters\":{\"type\":\"object\",\"properties\":{\"city\":{\"type\":\"string\"}},\"required\":[\"city\"]}}},{\"type\":\"function\",\"function\":{\"name\":\"get_time\",\"description\":\"Get the current local time for a city.\",\"parameters\":{\"type\":\"object\",\"properties\":{\"city\":{\"type\":\"string\"}},\"required\":[\"city\"]}}}],\"tool_choice\":\"none\"}"
+            }
+          }
+        },
+        {
+          "id": "scw-439",
+          "name": "S31 chat the same tool turn is a direct hit",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "eval(pm.collectionVariables.get('scw_lib'));",
+                  "scw.run({",
+                  "  \"name\": \"S31 chat the same tool turn is a direct hit\",",
+                  "  \"status\": 200,",
+                  "  \"outcome\": \"direct\",",
+                  "  \"poll\": true,",
+                  "  \"same\": \"s31chat\",",
+                  "  \"headersMatch\": \"all\"",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "x-bf-cache-key",
+                "value": "s31chat-{{run_id}}"
+              },
+              {
+                "key": "x-bf-cache-no-store",
+                "value": "true"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/v1/chat/completions",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "v1",
+                "chat",
+                "completions"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\"model\":\"openai/gpt-4o-mini\",\"messages\":[{\"role\":\"user\",\"content\":\"What is the capital city of France in modern times?\"}],\"max_tokens\":8,\"temperature\":0,\"tools\":[{\"type\":\"function\",\"function\":{\"name\":\"get_weather\",\"description\":\"Get the current weather for a city.\",\"parameters\":{\"type\":\"object\",\"properties\":{\"city\":{\"type\":\"string\"}},\"required\":[\"city\"]}}},{\"type\":\"function\",\"function\":{\"name\":\"get_time\",\"description\":\"Get the current local time for a city.\",\"parameters\":{\"type\":\"object\",\"properties\":{\"city\":{\"type\":\"string\"}},\"required\":[\"city\"]}}}],\"tool_choice\":\"none\"}"
+            }
+          }
+        },
+        {
+          "id": "scw-440",
+          "name": "S31 chat a paraphrased tool turn misses",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "eval(pm.collectionVariables.get('scw_lib'));",
+                  "scw.run({",
+                  "  \"name\": \"S31 chat a paraphrased tool turn misses\",",
+                  "  \"status\": 200,",
+                  "  \"outcome\": \"miss\",",
+                  "  \"distinct\": [",
+                  "    \"s31chat\"",
+                  "  ],",
+                  "  \"embedding\": false",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "x-bf-cache-key",
+                "value": "s31chat-{{run_id}}"
+              },
+              {
+                "key": "x-bf-cache-no-store",
+                "value": "true"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/v1/chat/completions",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "v1",
+                "chat",
+                "completions"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\"model\":\"openai/gpt-4o-mini\",\"messages\":[{\"role\":\"user\",\"content\":\"Tell me the capital city of France in modern times.\"}],\"max_tokens\":8,\"temperature\":0,\"tools\":[{\"type\":\"function\",\"function\":{\"name\":\"get_weather\",\"description\":\"Get the current weather for a city.\",\"parameters\":{\"type\":\"object\",\"properties\":{\"city\":{\"type\":\"string\"}},\"required\":[\"city\"]}}},{\"type\":\"function\",\"function\":{\"name\":\"get_time\",\"description\":\"Get the current local time for a city.\",\"parameters\":{\"type\":\"object\",\"properties\":{\"city\":{\"type\":\"string\"}},\"required\":[\"city\"]}}}],\"tool_choice\":\"none\"}"
+            }
+          }
+        },
+        {
+          "id": "scw-441",
+          "name": "S31 chat semantic-only tool turn is not cached",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "eval(pm.collectionVariables.get('scw_lib'));",
+                  "scw.run({",
+                  "  \"name\": \"S31 chat semantic-only tool turn is not cached\",",
+                  "  \"status\": 200,",
+                  "  \"outcome\": \"none\"",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "x-bf-cache-key",
+                "value": "s31chatso-{{run_id}}"
+              },
+              {
+                "key": "x-bf-cache-type",
+                "value": "semantic"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/v1/chat/completions",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "v1",
+                "chat",
+                "completions"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\"model\":\"openai/gpt-4o-mini\",\"messages\":[{\"role\":\"user\",\"content\":\"At what temperature does pure water boil at sea level?\"}],\"max_tokens\":8,\"temperature\":0,\"tools\":[{\"type\":\"function\",\"function\":{\"name\":\"get_weather\",\"description\":\"Get the current weather for a city.\",\"parameters\":{\"type\":\"object\",\"properties\":{\"city\":{\"type\":\"string\"}},\"required\":[\"city\"]}}},{\"type\":\"function\",\"function\":{\"name\":\"get_time\",\"description\":\"Get the current local time for a city.\",\"parameters\":{\"type\":\"object\",\"properties\":{\"city\":{\"type\":\"string\"}},\"required\":[\"city\"]}}}],\"tool_choice\":\"none\"}"
+            }
+          }
+        },
+        {
+          "id": "scw-442",
+          "name": "S31 chat the semantic-only tool turn wrote nothing",
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "eval(pm.collectionVariables.get('scw_lib'));",
+                  "scw.waitFirst(2);"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "eval(pm.collectionVariables.get('scw_lib'));",
+                  "scw.run({",
+                  "  \"name\": \"S31 chat the semantic-only tool turn wrote nothing\",",
+                  "  \"status\": 200,",
+                  "  \"outcome\": \"miss\",",
+                  "  \"embedding\": false",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "x-bf-cache-key",
+                "value": "s31chatso-{{run_id}}"
+              },
+              {
+                "key": "x-bf-cache-no-store",
+                "value": "true"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/v1/chat/completions",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "v1",
+                "chat",
+                "completions"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\"model\":\"openai/gpt-4o-mini\",\"messages\":[{\"role\":\"user\",\"content\":\"At what temperature does pure water boil at sea level?\"}],\"max_tokens\":8,\"temperature\":0,\"tools\":[{\"type\":\"function\",\"function\":{\"name\":\"get_weather\",\"description\":\"Get the current weather for a city.\",\"parameters\":{\"type\":\"object\",\"properties\":{\"city\":{\"type\":\"string\"}},\"required\":[\"city\"]}}},{\"type\":\"function\",\"function\":{\"name\":\"get_time\",\"description\":\"Get the current local time for a city.\",\"parameters\":{\"type\":\"object\",\"properties\":{\"city\":{\"type\":\"string\"}},\"required\":[\"city\"]}}}],\"tool_choice\":\"none\"}"
+            }
+          }
+        },
+        {
+          "id": "scw-443",
+          "name": "S31 chat stream tool turn write runs no embedding",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "eval(pm.collectionVariables.get('scw_lib'));",
+                  "scw.run({",
+                  "  \"name\": \"S31 chat stream tool turn write runs no embedding\",",
+                  "  \"status\": 200,",
+                  "  \"outcome\": \"miss\",",
+                  "  \"save\": \"s31chats\",",
+                  "  \"embedding\": false,",
+                  "  \"stream\": {",
+                  "    \"finalOnly\": true,",
+                  "    \"save\": \"s31chats\"",
+                  "  }",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "x-bf-cache-key",
+                "value": "s31chats-{{run_id}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/v1/chat/completions",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "v1",
+                "chat",
+                "completions"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\"model\":\"openai/gpt-4o-mini\",\"messages\":[{\"role\":\"user\",\"content\":\"What is the capital city of France in modern times?\"}],\"max_tokens\":12,\"temperature\":0,\"tools\":[{\"type\":\"function\",\"function\":{\"name\":\"get_weather\",\"description\":\"Get the current weather for a city.\",\"parameters\":{\"type\":\"object\",\"properties\":{\"city\":{\"type\":\"string\"}},\"required\":[\"city\"]}}},{\"type\":\"function\",\"function\":{\"name\":\"get_time\",\"description\":\"Get the current local time for a city.\",\"parameters\":{\"type\":\"object\",\"properties\":{\"city\":{\"type\":\"string\"}},\"required\":[\"city\"]}}}],\"tool_choice\":\"none\",\"stream\":true}"
+            }
+          }
+        },
+        {
+          "id": "scw-444",
+          "name": "S31 chat stream the same tool turn is a direct hit",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "eval(pm.collectionVariables.get('scw_lib'));",
+                  "scw.run({",
+                  "  \"name\": \"S31 chat stream the same tool turn is a direct hit\",",
+                  "  \"status\": 200,",
+                  "  \"outcome\": \"direct\",",
+                  "  \"poll\": true,",
+                  "  \"same\": \"s31chats\",",
+                  "  \"stream\": {",
+                  "    \"finalOnly\": true,",
+                  "    \"compare\": \"s31chats\"",
+                  "  }",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "x-bf-cache-key",
+                "value": "s31chats-{{run_id}}"
+              },
+              {
+                "key": "x-bf-cache-no-store",
+                "value": "true"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/v1/chat/completions",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "v1",
+                "chat",
+                "completions"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\"model\":\"openai/gpt-4o-mini\",\"messages\":[{\"role\":\"user\",\"content\":\"What is the capital city of France in modern times?\"}],\"max_tokens\":12,\"temperature\":0,\"tools\":[{\"type\":\"function\",\"function\":{\"name\":\"get_weather\",\"description\":\"Get the current weather for a city.\",\"parameters\":{\"type\":\"object\",\"properties\":{\"city\":{\"type\":\"string\"}},\"required\":[\"city\"]}}},{\"type\":\"function\",\"function\":{\"name\":\"get_time\",\"description\":\"Get the current local time for a city.\",\"parameters\":{\"type\":\"object\",\"properties\":{\"city\":{\"type\":\"string\"}},\"required\":[\"city\"]}}}],\"tool_choice\":\"none\",\"stream\":true}"
+            }
+          }
+        },
+        {
+          "id": "scw-445",
+          "name": "S31 chat stream a paraphrased tool turn misses",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "eval(pm.collectionVariables.get('scw_lib'));",
+                  "scw.run({",
+                  "  \"name\": \"S31 chat stream a paraphrased tool turn misses\",",
+                  "  \"status\": 200,",
+                  "  \"outcome\": \"miss\",",
+                  "  \"distinct\": [",
+                  "    \"s31chats\"",
+                  "  ],",
+                  "  \"embedding\": false",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "x-bf-cache-key",
+                "value": "s31chats-{{run_id}}"
+              },
+              {
+                "key": "x-bf-cache-no-store",
+                "value": "true"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/v1/chat/completions",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "v1",
+                "chat",
+                "completions"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\"model\":\"openai/gpt-4o-mini\",\"messages\":[{\"role\":\"user\",\"content\":\"Tell me the capital city of France in modern times.\"}],\"max_tokens\":12,\"temperature\":0,\"tools\":[{\"type\":\"function\",\"function\":{\"name\":\"get_weather\",\"description\":\"Get the current weather for a city.\",\"parameters\":{\"type\":\"object\",\"properties\":{\"city\":{\"type\":\"string\"}},\"required\":[\"city\"]}}},{\"type\":\"function\",\"function\":{\"name\":\"get_time\",\"description\":\"Get the current local time for a city.\",\"parameters\":{\"type\":\"object\",\"properties\":{\"city\":{\"type\":\"string\"}},\"required\":[\"city\"]}}}],\"tool_choice\":\"none\",\"stream\":true}"
+            }
+          }
+        },
+        {
+          "id": "scw-446",
+          "name": "S31 chat stream semantic-only tool turn is not cached",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "eval(pm.collectionVariables.get('scw_lib'));",
+                  "scw.run({",
+                  "  \"name\": \"S31 chat stream semantic-only tool turn is not cached\",",
+                  "  \"status\": 200,",
+                  "  \"outcome\": \"none\"",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "x-bf-cache-key",
+                "value": "s31chatsso-{{run_id}}"
+              },
+              {
+                "key": "x-bf-cache-type",
+                "value": "semantic"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/v1/chat/completions",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "v1",
+                "chat",
+                "completions"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\"model\":\"openai/gpt-4o-mini\",\"messages\":[{\"role\":\"user\",\"content\":\"At what temperature does pure water boil at sea level?\"}],\"max_tokens\":12,\"temperature\":0,\"tools\":[{\"type\":\"function\",\"function\":{\"name\":\"get_weather\",\"description\":\"Get the current weather for a city.\",\"parameters\":{\"type\":\"object\",\"properties\":{\"city\":{\"type\":\"string\"}},\"required\":[\"city\"]}}},{\"type\":\"function\",\"function\":{\"name\":\"get_time\",\"description\":\"Get the current local time for a city.\",\"parameters\":{\"type\":\"object\",\"properties\":{\"city\":{\"type\":\"string\"}},\"required\":[\"city\"]}}}],\"tool_choice\":\"none\",\"stream\":true}"
+            }
+          }
+        },
+        {
+          "id": "scw-447",
+          "name": "S31 chat stream the semantic-only tool turn wrote nothing",
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "eval(pm.collectionVariables.get('scw_lib'));",
+                  "scw.waitFirst(2);"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "eval(pm.collectionVariables.get('scw_lib'));",
+                  "scw.run({",
+                  "  \"name\": \"S31 chat stream the semantic-only tool turn wrote nothing\",",
+                  "  \"status\": 200,",
+                  "  \"outcome\": \"miss\",",
+                  "  \"embedding\": false",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "x-bf-cache-key",
+                "value": "s31chatsso-{{run_id}}"
+              },
+              {
+                "key": "x-bf-cache-no-store",
+                "value": "true"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/v1/chat/completions",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "v1",
+                "chat",
+                "completions"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\"model\":\"openai/gpt-4o-mini\",\"messages\":[{\"role\":\"user\",\"content\":\"At what temperature does pure water boil at sea level?\"}],\"max_tokens\":12,\"temperature\":0,\"tools\":[{\"type\":\"function\",\"function\":{\"name\":\"get_weather\",\"description\":\"Get the current weather for a city.\",\"parameters\":{\"type\":\"object\",\"properties\":{\"city\":{\"type\":\"string\"}},\"required\":[\"city\"]}}},{\"type\":\"function\",\"function\":{\"name\":\"get_time\",\"description\":\"Get the current local time for a city.\",\"parameters\":{\"type\":\"object\",\"properties\":{\"city\":{\"type\":\"string\"}},\"required\":[\"city\"]}}}],\"tool_choice\":\"none\",\"stream\":true}"
+            }
+          }
+        },
+        {
+          "id": "scw-448",
+          "name": "S31 responses tool turn write runs no embedding",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "eval(pm.collectionVariables.get('scw_lib'));",
+                  "scw.run({",
+                  "  \"name\": \"S31 responses tool turn write runs no embedding\",",
+                  "  \"status\": 200,",
+                  "  \"outcome\": \"miss\",",
+                  "  \"save\": \"s31responses\",",
+                  "  \"embedding\": false",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "x-bf-cache-key",
+                "value": "s31responses-{{run_id}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/v1/responses",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "v1",
+                "responses"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\"model\":\"openai/gpt-4o-mini\",\"input\":\"What is the capital city of France in modern times?\",\"max_output_tokens\":16,\"temperature\":0,\"tools\":[{\"type\":\"function\",\"name\":\"get_weather\",\"description\":\"Get the current weather for a city.\",\"parameters\":{\"type\":\"object\",\"properties\":{\"city\":{\"type\":\"string\"}},\"required\":[\"city\"]}},{\"type\":\"function\",\"name\":\"get_time\",\"description\":\"Get the current local time for a city.\",\"parameters\":{\"type\":\"object\",\"properties\":{\"city\":{\"type\":\"string\"}},\"required\":[\"city\"]}}],\"tool_choice\":\"none\"}"
+            }
+          }
+        },
+        {
+          "id": "scw-449",
+          "name": "S31 responses the same tool turn is a direct hit",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "eval(pm.collectionVariables.get('scw_lib'));",
+                  "scw.run({",
+                  "  \"name\": \"S31 responses the same tool turn is a direct hit\",",
+                  "  \"status\": 200,",
+                  "  \"outcome\": \"direct\",",
+                  "  \"poll\": true,",
+                  "  \"same\": \"s31responses\"",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "x-bf-cache-key",
+                "value": "s31responses-{{run_id}}"
+              },
+              {
+                "key": "x-bf-cache-no-store",
+                "value": "true"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/v1/responses",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "v1",
+                "responses"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\"model\":\"openai/gpt-4o-mini\",\"input\":\"What is the capital city of France in modern times?\",\"max_output_tokens\":16,\"temperature\":0,\"tools\":[{\"type\":\"function\",\"name\":\"get_weather\",\"description\":\"Get the current weather for a city.\",\"parameters\":{\"type\":\"object\",\"properties\":{\"city\":{\"type\":\"string\"}},\"required\":[\"city\"]}},{\"type\":\"function\",\"name\":\"get_time\",\"description\":\"Get the current local time for a city.\",\"parameters\":{\"type\":\"object\",\"properties\":{\"city\":{\"type\":\"string\"}},\"required\":[\"city\"]}}],\"tool_choice\":\"none\"}"
+            }
+          }
+        },
+        {
+          "id": "scw-450",
+          "name": "S31 responses a paraphrased tool turn misses",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "eval(pm.collectionVariables.get('scw_lib'));",
+                  "scw.run({",
+                  "  \"name\": \"S31 responses a paraphrased tool turn misses\",",
+                  "  \"status\": 200,",
+                  "  \"outcome\": \"miss\",",
+                  "  \"distinct\": [",
+                  "    \"s31responses\"",
+                  "  ],",
+                  "  \"embedding\": false",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "x-bf-cache-key",
+                "value": "s31responses-{{run_id}}"
+              },
+              {
+                "key": "x-bf-cache-no-store",
+                "value": "true"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/v1/responses",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "v1",
+                "responses"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\"model\":\"openai/gpt-4o-mini\",\"input\":\"Tell me the capital city of France in modern times.\",\"max_output_tokens\":16,\"temperature\":0,\"tools\":[{\"type\":\"function\",\"name\":\"get_weather\",\"description\":\"Get the current weather for a city.\",\"parameters\":{\"type\":\"object\",\"properties\":{\"city\":{\"type\":\"string\"}},\"required\":[\"city\"]}},{\"type\":\"function\",\"name\":\"get_time\",\"description\":\"Get the current local time for a city.\",\"parameters\":{\"type\":\"object\",\"properties\":{\"city\":{\"type\":\"string\"}},\"required\":[\"city\"]}}],\"tool_choice\":\"none\"}"
+            }
+          }
+        },
+        {
+          "id": "scw-451",
+          "name": "S31 responses semantic-only tool turn is not cached",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "eval(pm.collectionVariables.get('scw_lib'));",
+                  "scw.run({",
+                  "  \"name\": \"S31 responses semantic-only tool turn is not cached\",",
+                  "  \"status\": 200,",
+                  "  \"outcome\": \"none\"",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "x-bf-cache-key",
+                "value": "s31responsesso-{{run_id}}"
+              },
+              {
+                "key": "x-bf-cache-type",
+                "value": "semantic"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/v1/responses",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "v1",
+                "responses"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\"model\":\"openai/gpt-4o-mini\",\"input\":\"At what temperature does pure water boil at sea level?\",\"max_output_tokens\":16,\"temperature\":0,\"tools\":[{\"type\":\"function\",\"name\":\"get_weather\",\"description\":\"Get the current weather for a city.\",\"parameters\":{\"type\":\"object\",\"properties\":{\"city\":{\"type\":\"string\"}},\"required\":[\"city\"]}},{\"type\":\"function\",\"name\":\"get_time\",\"description\":\"Get the current local time for a city.\",\"parameters\":{\"type\":\"object\",\"properties\":{\"city\":{\"type\":\"string\"}},\"required\":[\"city\"]}}],\"tool_choice\":\"none\"}"
+            }
+          }
+        },
+        {
+          "id": "scw-452",
+          "name": "S31 responses the semantic-only tool turn wrote nothing",
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "eval(pm.collectionVariables.get('scw_lib'));",
+                  "scw.waitFirst(2);"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "eval(pm.collectionVariables.get('scw_lib'));",
+                  "scw.run({",
+                  "  \"name\": \"S31 responses the semantic-only tool turn wrote nothing\",",
+                  "  \"status\": 200,",
+                  "  \"outcome\": \"miss\",",
+                  "  \"embedding\": false",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "x-bf-cache-key",
+                "value": "s31responsesso-{{run_id}}"
+              },
+              {
+                "key": "x-bf-cache-no-store",
+                "value": "true"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/v1/responses",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "v1",
+                "responses"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\"model\":\"openai/gpt-4o-mini\",\"input\":\"At what temperature does pure water boil at sea level?\",\"max_output_tokens\":16,\"temperature\":0,\"tools\":[{\"type\":\"function\",\"name\":\"get_weather\",\"description\":\"Get the current weather for a city.\",\"parameters\":{\"type\":\"object\",\"properties\":{\"city\":{\"type\":\"string\"}},\"required\":[\"city\"]}},{\"type\":\"function\",\"name\":\"get_time\",\"description\":\"Get the current local time for a city.\",\"parameters\":{\"type\":\"object\",\"properties\":{\"city\":{\"type\":\"string\"}},\"required\":[\"city\"]}}],\"tool_choice\":\"none\"}"
+            }
+          }
+        },
+        {
+          "id": "scw-453",
+          "name": "S31 responses stream tool turn write runs no embedding",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "eval(pm.collectionVariables.get('scw_lib'));",
+                  "scw.run({",
+                  "  \"name\": \"S31 responses stream tool turn write runs no embedding\",",
+                  "  \"status\": 200,",
+                  "  \"outcome\": \"miss\",",
+                  "  \"save\": \"s31responsess\",",
+                  "  \"embedding\": false,",
+                  "  \"stream\": {",
+                  "    \"finalOnly\": true,",
+                  "    \"save\": \"s31responsess\"",
+                  "  }",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "x-bf-cache-key",
+                "value": "s31responsess-{{run_id}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/v1/responses",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "v1",
+                "responses"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\"model\":\"openai/gpt-4o-mini\",\"input\":\"What is the capital city of France in modern times?\",\"max_output_tokens\":16,\"temperature\":0,\"tools\":[{\"type\":\"function\",\"name\":\"get_weather\",\"description\":\"Get the current weather for a city.\",\"parameters\":{\"type\":\"object\",\"properties\":{\"city\":{\"type\":\"string\"}},\"required\":[\"city\"]}},{\"type\":\"function\",\"name\":\"get_time\",\"description\":\"Get the current local time for a city.\",\"parameters\":{\"type\":\"object\",\"properties\":{\"city\":{\"type\":\"string\"}},\"required\":[\"city\"]}}],\"tool_choice\":\"none\",\"stream\":true}"
+            }
+          }
+        },
+        {
+          "id": "scw-454",
+          "name": "S31 responses stream the same tool turn is a direct hit",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "eval(pm.collectionVariables.get('scw_lib'));",
+                  "scw.run({",
+                  "  \"name\": \"S31 responses stream the same tool turn is a direct hit\",",
+                  "  \"status\": 200,",
+                  "  \"outcome\": \"direct\",",
+                  "  \"poll\": true,",
+                  "  \"same\": \"s31responsess\",",
+                  "  \"stream\": {",
+                  "    \"finalOnly\": true,",
+                  "    \"compare\": \"s31responsess\"",
+                  "  }",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "x-bf-cache-key",
+                "value": "s31responsess-{{run_id}}"
+              },
+              {
+                "key": "x-bf-cache-no-store",
+                "value": "true"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/v1/responses",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "v1",
+                "responses"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\"model\":\"openai/gpt-4o-mini\",\"input\":\"What is the capital city of France in modern times?\",\"max_output_tokens\":16,\"temperature\":0,\"tools\":[{\"type\":\"function\",\"name\":\"get_weather\",\"description\":\"Get the current weather for a city.\",\"parameters\":{\"type\":\"object\",\"properties\":{\"city\":{\"type\":\"string\"}},\"required\":[\"city\"]}},{\"type\":\"function\",\"name\":\"get_time\",\"description\":\"Get the current local time for a city.\",\"parameters\":{\"type\":\"object\",\"properties\":{\"city\":{\"type\":\"string\"}},\"required\":[\"city\"]}}],\"tool_choice\":\"none\",\"stream\":true}"
+            }
+          }
+        },
+        {
+          "id": "scw-455",
+          "name": "S31 responses stream a paraphrased tool turn misses",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "eval(pm.collectionVariables.get('scw_lib'));",
+                  "scw.run({",
+                  "  \"name\": \"S31 responses stream a paraphrased tool turn misses\",",
+                  "  \"status\": 200,",
+                  "  \"outcome\": \"miss\",",
+                  "  \"distinct\": [",
+                  "    \"s31responsess\"",
+                  "  ],",
+                  "  \"embedding\": false",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "x-bf-cache-key",
+                "value": "s31responsess-{{run_id}}"
+              },
+              {
+                "key": "x-bf-cache-no-store",
+                "value": "true"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/v1/responses",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "v1",
+                "responses"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\"model\":\"openai/gpt-4o-mini\",\"input\":\"Tell me the capital city of France in modern times.\",\"max_output_tokens\":16,\"temperature\":0,\"tools\":[{\"type\":\"function\",\"name\":\"get_weather\",\"description\":\"Get the current weather for a city.\",\"parameters\":{\"type\":\"object\",\"properties\":{\"city\":{\"type\":\"string\"}},\"required\":[\"city\"]}},{\"type\":\"function\",\"name\":\"get_time\",\"description\":\"Get the current local time for a city.\",\"parameters\":{\"type\":\"object\",\"properties\":{\"city\":{\"type\":\"string\"}},\"required\":[\"city\"]}}],\"tool_choice\":\"none\",\"stream\":true}"
+            }
+          }
+        },
+        {
+          "id": "scw-456",
+          "name": "S31 responses stream semantic-only tool turn is not cached",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "eval(pm.collectionVariables.get('scw_lib'));",
+                  "scw.run({",
+                  "  \"name\": \"S31 responses stream semantic-only tool turn is not cached\",",
+                  "  \"status\": 200,",
+                  "  \"outcome\": \"none\"",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "x-bf-cache-key",
+                "value": "s31responsessso-{{run_id}}"
+              },
+              {
+                "key": "x-bf-cache-type",
+                "value": "semantic"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/v1/responses",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "v1",
+                "responses"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\"model\":\"openai/gpt-4o-mini\",\"input\":\"At what temperature does pure water boil at sea level?\",\"max_output_tokens\":16,\"temperature\":0,\"tools\":[{\"type\":\"function\",\"name\":\"get_weather\",\"description\":\"Get the current weather for a city.\",\"parameters\":{\"type\":\"object\",\"properties\":{\"city\":{\"type\":\"string\"}},\"required\":[\"city\"]}},{\"type\":\"function\",\"name\":\"get_time\",\"description\":\"Get the current local time for a city.\",\"parameters\":{\"type\":\"object\",\"properties\":{\"city\":{\"type\":\"string\"}},\"required\":[\"city\"]}}],\"tool_choice\":\"none\",\"stream\":true}"
+            }
+          }
+        },
+        {
+          "id": "scw-457",
+          "name": "S31 responses stream the semantic-only tool turn wrote nothing",
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "eval(pm.collectionVariables.get('scw_lib'));",
+                  "scw.waitFirst(2);"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "eval(pm.collectionVariables.get('scw_lib'));",
+                  "scw.run({",
+                  "  \"name\": \"S31 responses stream the semantic-only tool turn wrote nothing\",",
+                  "  \"status\": 200,",
+                  "  \"outcome\": \"miss\",",
+                  "  \"embedding\": false",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "x-bf-cache-key",
+                "value": "s31responsessso-{{run_id}}"
+              },
+              {
+                "key": "x-bf-cache-no-store",
+                "value": "true"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/v1/responses",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "v1",
+                "responses"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\"model\":\"openai/gpt-4o-mini\",\"input\":\"At what temperature does pure water boil at sea level?\",\"max_output_tokens\":16,\"temperature\":0,\"tools\":[{\"type\":\"function\",\"name\":\"get_weather\",\"description\":\"Get the current weather for a city.\",\"parameters\":{\"type\":\"object\",\"properties\":{\"city\":{\"type\":\"string\"}},\"required\":[\"city\"]}},{\"type\":\"function\",\"name\":\"get_time\",\"description\":\"Get the current local time for a city.\",\"parameters\":{\"type\":\"object\",\"properties\":{\"city\":{\"type\":\"string\"}},\"required\":[\"city\"]}}],\"tool_choice\":\"none\",\"stream\":true}"
+            }
+          }
+        },
+        {
+          "id": "scw-458",
+          "name": "S31 chat tool result turn write runs no embedding",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "eval(pm.collectionVariables.get('scw_lib'));",
+                  "scw.run({",
+                  "  \"name\": \"S31 chat tool result turn write runs no embedding\",",
+                  "  \"status\": 200,",
+                  "  \"outcome\": \"miss\",",
+                  "  \"save\": \"s31chatresult\",",
+                  "  \"embedding\": false",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "x-bf-cache-key",
+                "value": "s31chatresult-{{run_id}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/v1/chat/completions",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "v1",
+                "chat",
+                "completions"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\"model\":\"openai/gpt-4o-mini\",\"messages\":[{\"role\":\"user\",\"content\":\"Name a famous Italian opera composer from the nineteenth century.\"},{\"role\":\"assistant\",\"content\":null,\"tool_calls\":[{\"id\":\"call_s31\",\"type\":\"function\",\"function\":{\"name\":\"get_weather\",\"arguments\":\"{\\\"city\\\":\\\"Paris\\\"}\"}}]},{\"role\":\"tool\",\"tool_call_id\":\"call_s31\",\"content\":\"Sunny, 21 degrees.\"}],\"max_tokens\":8,\"temperature\":0}"
+            }
+          }
+        },
+        {
+          "id": "scw-459",
+          "name": "S31 chat the same tool result turn is a direct hit",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "eval(pm.collectionVariables.get('scw_lib'));",
+                  "scw.run({",
+                  "  \"name\": \"S31 chat the same tool result turn is a direct hit\",",
+                  "  \"status\": 200,",
+                  "  \"outcome\": \"direct\",",
+                  "  \"poll\": true,",
+                  "  \"same\": \"s31chatresult\"",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "x-bf-cache-key",
+                "value": "s31chatresult-{{run_id}}"
+              },
+              {
+                "key": "x-bf-cache-no-store",
+                "value": "true"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/v1/chat/completions",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "v1",
+                "chat",
+                "completions"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\"model\":\"openai/gpt-4o-mini\",\"messages\":[{\"role\":\"user\",\"content\":\"Name a famous Italian opera composer from the nineteenth century.\"},{\"role\":\"assistant\",\"content\":null,\"tool_calls\":[{\"id\":\"call_s31\",\"type\":\"function\",\"function\":{\"name\":\"get_weather\",\"arguments\":\"{\\\"city\\\":\\\"Paris\\\"}\"}}]},{\"role\":\"tool\",\"tool_call_id\":\"call_s31\",\"content\":\"Sunny, 21 degrees.\"}],\"max_tokens\":8,\"temperature\":0}"
+            }
+          }
+        },
+        {
+          "id": "scw-460",
+          "name": "S31 chat another tool result misses",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "eval(pm.collectionVariables.get('scw_lib'));",
+                  "scw.run({",
+                  "  \"name\": \"S31 chat another tool result misses\",",
+                  "  \"status\": 200,",
+                  "  \"outcome\": \"miss\",",
+                  "  \"distinct\": [",
+                  "    \"s31chatresult\"",
+                  "  ],",
+                  "  \"embedding\": false",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "x-bf-cache-key",
+                "value": "s31chatresult-{{run_id}}"
+              },
+              {
+                "key": "x-bf-cache-no-store",
+                "value": "true"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/v1/chat/completions",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "v1",
+                "chat",
+                "completions"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\"model\":\"openai/gpt-4o-mini\",\"messages\":[{\"role\":\"user\",\"content\":\"Name a famous Italian opera composer from the nineteenth century.\"},{\"role\":\"assistant\",\"content\":null,\"tool_calls\":[{\"id\":\"call_s31\",\"type\":\"function\",\"function\":{\"name\":\"get_weather\",\"arguments\":\"{\\\"city\\\":\\\"Paris\\\"}\"}}]},{\"role\":\"tool\",\"tool_call_id\":\"call_s31\",\"content\":\"Sunny, 22 degrees.\"}],\"max_tokens\":8,\"temperature\":0}"
+            }
+          }
+        },
+        {
+          "id": "scw-461",
+          "name": "S31 responses tool result turn write runs no embedding",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "eval(pm.collectionVariables.get('scw_lib'));",
+                  "scw.run({",
+                  "  \"name\": \"S31 responses tool result turn write runs no embedding\",",
+                  "  \"status\": 200,",
+                  "  \"outcome\": \"miss\",",
+                  "  \"save\": \"s31responsesresult\",",
+                  "  \"embedding\": false",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "x-bf-cache-key",
+                "value": "s31responsesresult-{{run_id}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/v1/responses",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "v1",
+                "responses"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\"model\":\"openai/gpt-4o-mini\",\"input\":[{\"role\":\"user\",\"content\":\"Name a famous Italian opera composer from the nineteenth century.\"},{\"type\":\"function_call\",\"call_id\":\"call_s31\",\"name\":\"get_weather\",\"arguments\":\"{\\\"city\\\":\\\"Paris\\\"}\"},{\"type\":\"function_call_output\",\"call_id\":\"call_s31\",\"output\":\"Sunny, 21 degrees.\"}],\"max_output_tokens\":16,\"temperature\":0}"
+            }
+          }
+        },
+        {
+          "id": "scw-462",
+          "name": "S31 responses the same tool result turn is a direct hit",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "eval(pm.collectionVariables.get('scw_lib'));",
+                  "scw.run({",
+                  "  \"name\": \"S31 responses the same tool result turn is a direct hit\",",
+                  "  \"status\": 200,",
+                  "  \"outcome\": \"direct\",",
+                  "  \"poll\": true,",
+                  "  \"same\": \"s31responsesresult\"",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "x-bf-cache-key",
+                "value": "s31responsesresult-{{run_id}}"
+              },
+              {
+                "key": "x-bf-cache-no-store",
+                "value": "true"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/v1/responses",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "v1",
+                "responses"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\"model\":\"openai/gpt-4o-mini\",\"input\":[{\"role\":\"user\",\"content\":\"Name a famous Italian opera composer from the nineteenth century.\"},{\"type\":\"function_call\",\"call_id\":\"call_s31\",\"name\":\"get_weather\",\"arguments\":\"{\\\"city\\\":\\\"Paris\\\"}\"},{\"type\":\"function_call_output\",\"call_id\":\"call_s31\",\"output\":\"Sunny, 21 degrees.\"}],\"max_output_tokens\":16,\"temperature\":0}"
+            }
+          }
+        },
+        {
+          "id": "scw-463",
+          "name": "S31 responses another tool result misses",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "eval(pm.collectionVariables.get('scw_lib'));",
+                  "scw.run({",
+                  "  \"name\": \"S31 responses another tool result misses\",",
+                  "  \"status\": 200,",
+                  "  \"outcome\": \"miss\",",
+                  "  \"distinct\": [",
+                  "    \"s31responsesresult\"",
+                  "  ],",
+                  "  \"embedding\": false",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "x-bf-cache-key",
+                "value": "s31responsesresult-{{run_id}}"
+              },
+              {
+                "key": "x-bf-cache-no-store",
+                "value": "true"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/v1/responses",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "v1",
+                "responses"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\"model\":\"openai/gpt-4o-mini\",\"input\":[{\"role\":\"user\",\"content\":\"Name a famous Italian opera composer from the nineteenth century.\"},{\"type\":\"function_call\",\"call_id\":\"call_s31\",\"name\":\"get_weather\",\"arguments\":\"{\\\"city\\\":\\\"Paris\\\"}\"},{\"type\":\"function_call_output\",\"call_id\":\"call_s31\",\"output\":\"Sunny, 22 degrees.\"}],\"max_output_tokens\":16,\"temperature\":0}"
+            }
+          }
+        },
+        {
+          "id": "scw-464",
           "name": "S23 write at temperature 0",
           "event": [
             {
@@ -22655,7 +24133,7 @@
           }
         },
         {
-          "id": "scw-438",
+          "id": "scw-465",
           "name": "S23 hits",
           "event": [
             {
@@ -22709,7 +24187,7 @@
           }
         },
         {
-          "id": "scw-439",
+          "id": "scw-466",
           "name": "S23 paraphrase at temperature 0.5 misses",
           "event": [
             {
@@ -22764,7 +24242,7 @@
           }
         },
         {
-          "id": "scw-440",
+          "id": "scw-467",
           "name": "S30 chat turn 1 write",
           "event": [
             {
@@ -22816,7 +24294,7 @@
           }
         },
         {
-          "id": "scw-441",
+          "id": "scw-468",
           "name": "S30 chat turn 1 hits",
           "event": [
             {
@@ -22870,7 +24348,7 @@
           }
         },
         {
-          "id": "scw-442",
+          "id": "scw-469",
           "name": "S30 chat follow-up does not replay turn 1",
           "event": [
             {
@@ -22925,7 +24403,7 @@
           }
         },
         {
-          "id": "scw-443",
+          "id": "scw-470",
           "name": "S30 chat follow-up write",
           "event": [
             {
@@ -22980,7 +24458,7 @@
           }
         },
         {
-          "id": "scw-444",
+          "id": "scw-471",
           "name": "S30 chat the same follow-up hits",
           "event": [
             {
@@ -23034,7 +24512,7 @@
           }
         },
         {
-          "id": "scw-445",
+          "id": "scw-472",
           "name": "S30 chat reworded follow-up after the same history is a semantic hit",
           "event": [
             {
@@ -23091,7 +24569,7 @@
           }
         },
         {
-          "id": "scw-446",
+          "id": "scw-473",
           "name": "S30 chat the same follow-up after a different reply misses",
           "event": [
             {
@@ -23147,7 +24625,7 @@
           }
         },
         {
-          "id": "scw-447",
+          "id": "scw-474",
           "name": "S30 responses turn 1 write",
           "event": [
             {
@@ -23198,7 +24676,7 @@
           }
         },
         {
-          "id": "scw-448",
+          "id": "scw-475",
           "name": "S30 responses turn 1 hits",
           "event": [
             {
@@ -23251,7 +24729,7 @@
           }
         },
         {
-          "id": "scw-449",
+          "id": "scw-476",
           "name": "S30 responses follow-up does not replay turn 1",
           "event": [
             {
@@ -23305,7 +24783,7 @@
           }
         },
         {
-          "id": "scw-450",
+          "id": "scw-477",
           "name": "S30 responses follow-up write",
           "event": [
             {
@@ -23359,7 +24837,7 @@
           }
         },
         {
-          "id": "scw-451",
+          "id": "scw-478",
           "name": "S30 responses the same follow-up hits",
           "event": [
             {
@@ -23412,7 +24890,7 @@
           }
         },
         {
-          "id": "scw-452",
+          "id": "scw-479",
           "name": "S30 responses reworded follow-up after the same history is a semantic hit",
           "event": [
             {
@@ -23468,7 +24946,7 @@
           }
         },
         {
-          "id": "scw-453",
+          "id": "scw-480",
           "name": "S30 responses the same follow-up after a different reply misses",
           "event": [
             {
@@ -23523,7 +25001,7 @@
           }
         },
         {
-          "id": "scw-454",
+          "id": "scw-481",
           "name": "S29 plugin default threshold",
           "event": [
             {
@@ -23572,7 +25050,7 @@
           }
         },
         {
-          "id": "scw-455",
+          "id": "scw-482",
           "name": "S29 write",
           "event": [
             {
@@ -23624,7 +25102,7 @@
           }
         },
         {
-          "id": "scw-456",
+          "id": "scw-483",
           "name": "S29 hits",
           "event": [
             {
@@ -23678,7 +25156,7 @@
           }
         },
         {
-          "id": "scw-457",
+          "id": "scw-484",
           "name": "S29 the same question about another country misses",
           "event": [
             {
@@ -23736,7 +25214,7 @@
           }
         },
         {
-          "id": "scw-458",
+          "id": "scw-485",
           "name": "S29 restore baseline",
           "event": [
             {
@@ -23785,7 +25263,7 @@
           }
         },
         {
-          "id": "scw-459",
+          "id": "scw-486",
           "name": "S24 switch to a new namespace",
           "event": [
             {
@@ -23834,7 +25312,7 @@
           }
         },
         {
-          "id": "scw-460",
+          "id": "scw-487",
           "name": "S24 the paraphrase misses in the new namespace",
           "event": [
             {
@@ -23889,7 +25367,7 @@
           }
         },
         {
-          "id": "scw-461",
+          "id": "scw-488",
           "name": "S24 switch back",
           "event": [
             {
@@ -23938,7 +25416,7 @@
           }
         },
         {
-          "id": "scw-462",
+          "id": "scw-489",
           "name": "S24 the paraphrase hits in the old namespace",
           "event": [
             {
@@ -23995,7 +25473,7 @@
           }
         },
         {
-          "id": "scw-463",
+          "id": "scw-490",
           "name": "S25 image generation write",
           "event": [
             {
@@ -24053,7 +25531,7 @@
           }
         },
         {
-          "id": "scw-464",
+          "id": "scw-491",
           "name": "S25 image generation hits",
           "event": [
             {
@@ -24107,7 +25585,7 @@
           }
         },
         {
-          "id": "scw-465",
+          "id": "scw-492",
           "name": "S25 image paraphrase is a semantic hit with the same image",
           "event": [
             {
@@ -24170,7 +25648,7 @@
           }
         },
         {
-          "id": "scw-466",
+          "id": "scw-493",
           "name": "S26 embedding provider with an invalid key",
           "event": [
             {
@@ -24219,7 +25697,7 @@
           }
         },
         {
-          "id": "scw-467",
+          "id": "scw-494",
           "name": "S26 the request still succeeds and writes",
           "event": [
             {
@@ -24270,7 +25748,7 @@
           }
         },
         {
-          "id": "scw-468",
+          "id": "scw-495",
           "name": "S26 the exact repeat hits direct",
           "event": [
             {
@@ -24325,7 +25803,7 @@
           }
         },
         {
-          "id": "scw-469",
+          "id": "scw-496",
           "name": "S26 the write's log row has the plugin warning",
           "event": [
             {
@@ -24368,7 +25846,7 @@
           }
         },
         {
-          "id": "scw-470",
+          "id": "scw-497",
           "name": "S26 the hit's log row has no warning",
           "event": [
             {
@@ -24411,7 +25889,7 @@
           }
         },
         {
-          "id": "scw-471",
+          "id": "scw-498",
           "name": "S27 semantic baseline",
           "event": [
             {
@@ -24460,7 +25938,7 @@
           }
         },
         {
-          "id": "scw-472",
+          "id": "scw-499",
           "name": "S27 delete the embedding provider",
           "event": [
             {
@@ -24497,7 +25975,7 @@
           }
         },
         {
-          "id": "scw-473",
+          "id": "scw-500",
           "name": "S27 the request still succeeds and writes",
           "event": [
             {
@@ -24548,7 +26026,7 @@
           }
         },
         {
-          "id": "scw-474",
+          "id": "scw-501",
           "name": "S27 the exact repeat hits direct",
           "event": [
             {
@@ -24602,7 +26080,7 @@
           }
         },
         {
-          "id": "scw-475",
+          "id": "scw-502",
           "name": "S27 the write's log row has the plugin warning",
           "event": [
             {
@@ -24645,7 +26123,7 @@
           }
         },
         {
-          "id": "scw-476",
+          "id": "scw-503",
           "name": "S27 recreate the embedding provider",
           "event": [
             {
@@ -24690,7 +26168,7 @@
           }
         },
         {
-          "id": "scw-477",
+          "id": "scw-504",
           "name": "S27 recreate the embedding key",
           "event": [
             {
@@ -24737,7 +26215,7 @@
           }
         },
         {
-          "id": "scw-478",
+          "id": "scw-505",
           "name": "S27 write after the provider is back",
           "event": [
             {
@@ -24789,7 +26267,7 @@
           }
         },
         {
-          "id": "scw-479",
+          "id": "scw-506",
           "name": "S27 hits after the provider is back",
           "event": [
             {
@@ -24843,7 +26321,7 @@
           }
         },
         {
-          "id": "scw-480",
+          "id": "scw-507",
           "name": "S27 paraphrase is a semantic hit again",
           "event": [
             {
@@ -24901,7 +26379,7 @@
           }
         },
         {
-          "id": "scw-481",
+          "id": "scw-508",
           "name": "S27 the semantic hit's log row has no warning",
           "event": [
             {
@@ -24944,7 +26422,7 @@
           }
         },
         {
-          "id": "scw-482",
+          "id": "scw-509",
           "name": "S28 the semantic miss's log row",
           "event": [
             {
@@ -24985,7 +26463,7 @@
           }
         },
         {
-          "id": "scw-483",
+          "id": "scw-510",
           "name": "S28 the semantic hit's log row",
           "event": [
             {
@@ -25026,7 +26504,46 @@
           }
         },
         {
-          "id": "scw-484",
+          "id": "scw-511",
+          "name": "S31 the tool turn's log row",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "eval(pm.collectionVariables.get('scw_lib'));",
+                  "scw.run({",
+                  "  \"name\": \"S31 the tool turn's log row\",",
+                  "  \"status\": 200,",
+                  "  \"poll\": true,",
+                  "  \"source\": \"log\",",
+                  "  \"outcome\": \"miss\",",
+                  "  \"same\": \"s31chat\",",
+                  "  \"embedding\": false",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}/api/logs/{{rid_s31}}",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "logs",
+                "{{rid_s31}}"
+              ]
+            }
+          }
+        },
+        {
+          "id": "scw-512",
           "name": "K7 Anthropic messages write in semantic mode",
           "event": [
             {
@@ -25084,7 +26601,7 @@
           }
         },
         {
-          "id": "scw-485",
+          "id": "scw-513",
           "name": "K7 Anthropic messages exact repeat",
           "event": [
             {
@@ -25143,7 +26660,7 @@
           }
         },
         {
-          "id": "scw-486",
+          "id": "scw-514",
           "name": "K7 Anthropic messages paraphrase carries every semantic header",
           "event": [
             {
@@ -25206,7 +26723,7 @@
           }
         },
         {
-          "id": "scw-487",
+          "id": "scw-515",
           "name": "S cleanup: semantic baseline",
           "event": [
             {
@@ -25260,7 +26777,7 @@
       "name": "O: logs",
       "item": [
         {
-          "id": "scw-488",
+          "id": "scw-516",
           "name": "O1 a direct miss's log row equals the response",
           "event": [
             {
@@ -25298,7 +26815,7 @@
           }
         },
         {
-          "id": "scw-489",
+          "id": "scw-517",
           "name": "O1 a direct hit's log row equals the response",
           "event": [
             {
@@ -25336,7 +26853,7 @@
           }
         },
         {
-          "id": "scw-490",
+          "id": "scw-518",
           "name": "O1 a semantic miss's log row equals the response",
           "event": [
             {
@@ -25374,7 +26891,7 @@
           }
         },
         {
-          "id": "scw-491",
+          "id": "scw-519",
           "name": "O1 a semantic hit's log row equals the response",
           "event": [
             {
@@ -25412,7 +26929,7 @@
           }
         },
         {
-          "id": "scw-492",
+          "id": "scw-520",
           "name": "O2 the direct filter lists the hit and not the miss",
           "event": [
             {
@@ -25464,7 +26981,7 @@
           }
         },
         {
-          "id": "scw-493",
+          "id": "scw-521",
           "name": "O2 the semantic filter lists the hit and not the miss",
           "event": [
             {
@@ -25516,7 +27033,7 @@
           }
         },
         {
-          "id": "scw-494",
+          "id": "scw-522",
           "name": "O3 stats before",
           "event": [
             {
@@ -25560,7 +27077,7 @@
           }
         },
         {
-          "id": "scw-495",
+          "id": "scw-523",
           "name": "O3 semantic baseline",
           "event": [
             {
@@ -25609,7 +27126,7 @@
           }
         },
         {
-          "id": "scw-496",
+          "id": "scw-524",
           "name": "O3 write",
           "event": [
             {
@@ -25659,7 +27176,7 @@
           }
         },
         {
-          "id": "scw-497",
+          "id": "scw-525",
           "name": "O3 a direct hit",
           "event": [
             {
@@ -25713,7 +27230,7 @@
           }
         },
         {
-          "id": "scw-498",
+          "id": "scw-526",
           "name": "O3 a semantic hit",
           "event": [
             {
@@ -25767,7 +27284,7 @@
           }
         },
         {
-          "id": "scw-499",
+          "id": "scw-527",
           "name": "O3 stats count both hits",
           "event": [
             {
@@ -25818,7 +27335,7 @@
           }
         },
         {
-          "id": "scw-500",
+          "id": "scw-528",
           "name": "O4 the speech hit's log row",
           "event": [
             {
@@ -25861,7 +27378,7 @@
       "name": "Teardown",
       "item": [
         {
-          "id": "scw-501",
+          "id": "scw-529",
           "name": "Teardown: delete the plugin",
           "event": [
             {
@@ -25899,7 +27416,7 @@
           }
         },
         {
-          "id": "scw-502",
+          "id": "scw-530",
           "name": "Teardown: delete virtual key A",
           "event": [
             {
@@ -25938,7 +27455,7 @@
           }
         },
         {
-          "id": "scw-503",
+          "id": "scw-531",
           "name": "Teardown: delete virtual key B",
           "event": [
             {
@@ -25977,7 +27494,7 @@
           }
         },
         {
-          "id": "scw-504",
+          "id": "scw-532",
           "name": "Teardown: delete provider openai",
           "event": [
             {
@@ -26015,7 +27532,7 @@
           }
         },
         {
-          "id": "scw-505",
+          "id": "scw-533",
           "name": "Teardown: delete provider anthropic",
           "event": [
             {
@@ -26053,7 +27570,7 @@
           }
         },
         {
-          "id": "scw-506",
+          "id": "scw-534",
           "name": "Teardown: delete provider gemini",
           "event": [
             {
@@ -26091,7 +27608,7 @@
           }
         },
         {
-          "id": "scw-507",
+          "id": "scw-535",
           "name": "Teardown: delete provider cohere",
           "event": [
             {
@@ -26129,7 +27646,7 @@
           }
         },
         {
-          "id": "scw-508",
+          "id": "scw-536",
           "name": "Teardown: delete provider openrouter",
           "event": [
             {
@@ -26167,7 +27684,7 @@
           }
         },
         {
-          "id": "scw-509",
+          "id": "scw-537",
           "name": "Teardown: delete provider bedrock",
           "event": [
             {
@@ -26205,7 +27722,7 @@
           }
         },
         {
-          "id": "scw-510",
+          "id": "scw-538",
           "name": "Teardown: delete provider scw-embed-{{run_id}}",
           "event": [
             {
@@ -26243,7 +27760,7 @@
           }
         },
         {
-          "id": "scw-511",
+          "id": "scw-539",
           "name": "Teardown: delete provider scw-alt-{{run_id}}",
           "event": [
             {
@@ -26281,7 +27798,7 @@
           }
         },
         {
-          "id": "scw-512",
+          "id": "scw-540",
           "name": "Teardown: delete provider scw-badembed-{{run_id}}",
           "event": [
             {
